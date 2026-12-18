@@ -1,7 +1,14 @@
 import asyncio
 import inspect
+import sys
 import unittest
 from .helpers import async_test
+
+if sys.version_info >= (3, 11):
+    iscoroutinefunction = inspect.iscoroutinefunction
+else:
+    # recognizes @asyncio.coroutine generators, inspect does not (and is missing on 3.4)
+    iscoroutinefunction = asyncio.iscoroutinefunction
 
 
 class AsyncTestCase(unittest.TestCase):
@@ -69,10 +76,16 @@ class AsyncTestCase(unittest.TestCase):
         .. code-block:: python
 
             class MyTest(aiounittest.AsyncTestCase):
+                my_loop = None
 
                 def get_event_loop(self):
-                    self.my_loop = asyncio.new_event_loop()
+                    if self.my_loop is None:
+                        type(self).my_loop = asyncio.new_event_loop()
                     return self.my_loop
+
+                @classmethod
+                def tearDownClass(cls):
+                    cls.my_loop.close()
 
 
         '''
@@ -80,7 +93,7 @@ class AsyncTestCase(unittest.TestCase):
 
     def __getattribute__(self, name):
         attr = super().__getattribute__(name)
-        if name.startswith('test_') and inspect.iscoroutinefunction(attr):
+        if name.startswith('test_') and iscoroutinefunction(attr):
             return async_test(attr, loop=self.get_event_loop())
         else:
             return attr

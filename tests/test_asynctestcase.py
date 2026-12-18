@@ -59,6 +59,6 @@ class TestAsyncCase(aiounittest.AsyncTestCase):
     if sys.version_info < (3, 11):
         @expectedFailure
         @asyncio.coroutine
-        def test_yield_async_add(self):
+        def test_failure_yield_async_add(self):
             ret = yield from async_add(1, 5)
             self.assertEqual(ret, -1)

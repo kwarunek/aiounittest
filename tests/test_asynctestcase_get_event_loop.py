@@ -25,10 +25,16 @@ async def async_nested_exc():
 
 
 class TestAsyncCaseWithCustomLoop(aiounittest.AsyncTestCase):
+    my_loop = None
 
     def get_event_loop(self):
-        self.my_loop = asyncio.new_event_loop()
+        if self.my_loop is None:
+            type(self).my_loop = asyncio.new_event_loop()
         return self.my_loop
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.my_loop.close()
 
     async def test_await_async_add(self):
         ret = await async_add(1, 5)
