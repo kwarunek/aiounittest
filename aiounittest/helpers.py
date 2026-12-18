@@ -1,5 +1,6 @@
 import asyncio
 import functools
+import warnings
 import wrapt
 
 
@@ -116,7 +117,10 @@ def run_sync(func=None, loop=None):
     '''
     def get_brand_new_default_event_loop():
         try:
-            old_loop = asyncio.get_event_loop()
+            with warnings.catch_warnings():
+                # 3.12-3.13 warn when there is no current loop, 3.14+ raise RuntimeError
+                warnings.simplefilter('ignore', DeprecationWarning)
+                old_loop = asyncio.get_event_loop()
             if not old_loop.is_closed():
                 old_loop.close()
         except RuntimeError:
@@ -140,7 +144,7 @@ def run_sync(func=None, loop=None):
             if use_default_event_loop:
                 # clean up
                 loop.close()
-                del loop
+                loop = None
                 # again set a new (unstopped) event loop
                 get_brand_new_default_event_loop()
 
